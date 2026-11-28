@@ -186,6 +186,32 @@ def test_search_jobs_filters_by_status(db_path: Path) -> None:
     assert db.search_jobs("adapt", status="rejected") == []
 
 
+def test_search_jobs_matches_canonical_url(db_path: Path) -> None:
+    db.init_db()
+    db.add_job("https://a.com/jobs/1", "QA", "Adapty", "Remote", "desc")
+    db.add_job("https://a.com/jobs/2", "QA", "Paysend", "Remote", "desc")
+
+    matches = db.search_jobs("https://A.com/jobs/1/?utm_source=board#apply")
+
+    assert [job["job_url"] for job in matches] == ["https://a.com/jobs/1"]
+
+
+def test_search_jobs_url_does_not_match_company(db_path: Path) -> None:
+    db.init_db()
+    db.add_job("https://a.com/jobs/1", "QA", "https://example.com/apply", "Remote", "desc")
+
+    assert db.search_jobs("https://example.com/apply") == []
+
+
+def test_search_jobs_url_filters_by_status(db_path: Path) -> None:
+    db.init_db()
+    job_id = db.add_job("https://a.com/jobs/1", "QA", "Adapty", "Remote", "desc")
+    assert job_id is not None
+
+    assert db.search_jobs("https://a.com/jobs/1", status="unapplied") != []
+    assert db.search_jobs("https://a.com/jobs/1", status="applied") == []
+
+
 def test_search_jobs_orders_by_score(db_path: Path) -> None:
     db.init_db()
     db.add_job("https://a.com/1", "QA", "Ada", "Remote", "desc")

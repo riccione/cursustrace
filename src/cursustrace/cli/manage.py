@@ -145,7 +145,7 @@ def backup_command(target_dir: str | None, keep: int | None, as_json: bool) -> N
     help="File with one position URL per line (# comments and blank lines ignored).",
 )
 @click.option("--status", type=click.Choice(STATUSES), default=None)
-@click.option("--search", default=None, help="Fuzzy company search.")
+@click.option("--search", default=None, help="Fuzzy company search or exact job URL.")
 @click.option("--min-salary", type=int, default=None, help="Minimum annualized salary.")
 @click.option("--max-salary", type=int, default=None, help="Maximum annualized salary.")
 @click.option("--salary-currency", type=click.Choice(salary.CURRENCIES), default=None)

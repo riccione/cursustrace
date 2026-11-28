@@ -181,13 +181,14 @@ Curated job board lists by region live in [`job-sources/`](job-sources/).
 
 ### Filtering the list
 
-Narrowing the list takes one row: a `Search company` field next to a
+Narrowing the list takes one row: a `Search company or URL` field next to a
 `Filters` button, which slides out a panel on the left holding the salary
 range, the tag filter, the sort order and the rows per page. The button
 carries a badge with the number of active filters, and the pagination sits
-below the list. The `Search company` box matches fuzzy company names across all
+below the list. The search box matches fuzzy company names across all
 pipeline stages at once, and each result carries a status badge naming its
-stage.
+stage. Pasting a full job URL instead finds the tracked position with that
+URL, ignoring tracking parameters, fragments and trailing slashes.
 
 ### Board view
 

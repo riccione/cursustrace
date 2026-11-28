@@ -12,6 +12,7 @@ from rapidfuzz import fuzz, process, utils
 
 from cursustrace import config
 from cursustrace.utils import clean_url, generate_fingerprint, role_key
+from cursustrace.validation import validate_url
 
 DEFAULT_DB_PATH: Path = config.DEFAULT_DB_PATH
 
@@ -1001,11 +1002,18 @@ def search_jobs(
     threshold: int = COMPANY_SEARCH_THRESHOLD,
     user_id: int | None = None,
 ) -> list[Job]:
-    """Return jobs whose company fuzzy-matches the query, best match first."""
+    """Return jobs whose company fuzzy-matches the query, or the job at an exact URL.
+
+    A query that is a full http(s) URL matches the canonical job URL instead of
+    company names and never falls back to fuzzy matching.
+    """
     text = (query or "").strip()
     jobs = get_jobs(status=status, user_id=user_id)
     if not text:
         return jobs
+    if validate_url(text) is None:
+        canonical = clean_url(text)
+        return [job for job in jobs if clean_url(job["job_url"]) == canonical]
 
     choices = {job["id"]: job["company"] or "" for job in jobs}
     matches = process.extract(

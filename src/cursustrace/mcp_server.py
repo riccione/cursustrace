@@ -92,8 +92,10 @@ def list_positions(
 ) -> dict[str, object]:
     """List tracked positions with optional filters, newest first by default.
 
-    status is one of unapplied/applied/interview/offer/rejected/outdated; tags matches
-    any of the given tags; sort is one of newest/oldest/company/company_desc/status.
+    status is one of unapplied/applied/interview/offer/rejected/outdated; search
+    fuzzy-matches company names or finds the position with an exact job URL (tracking
+    parameters, fragments and trailing slashes are ignored); tags matches any of the
+    given tags; sort is one of newest/oldest/company/company_desc/status.
     Returns each position together with its tags.
     """
     db.init_db()

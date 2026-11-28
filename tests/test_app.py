@@ -1213,7 +1213,7 @@ async def test_search_results_are_paginated_without_sorting(user: User) -> None:
     await _open_filters(user)
     sort_element = cast(ui.select, user.find(marker="sort-select").elements.pop())
 
-    user.find("Search company").clear().type("Acme")
+    user.find("Search company or URL").clear().type("Acme")
     await user.should_see(marker="job-card-badge")
 
     assert not sort_element.visible
@@ -1450,15 +1450,34 @@ async def test_company_search_filters_cards(user: User) -> None:
     await user.should_see("Adapty")
     await user.should_see("Paysend")
 
-    user.find("Search company").clear().type("Adapty")
+    user.find("Search company or URL").clear().type("Adapty")
     await asyncio.sleep(0.4)
 
     await user.should_see("Adapty")
     await user.should_not_see("Paysend")
 
-    user.find("Search company").clear()
+    user.find("Search company or URL").clear()
     await asyncio.sleep(0.4)
     await user.should_see("Paysend")
+
+
+async def test_url_search_filters_cards(user: User) -> None:
+    db.init_db()
+    adapty_id = db.add_job("https://a.com/jobs/1", "QA Engineer", "Adapty", "Remote", "Body")
+    db.add_job("https://a.com/jobs/2", "SDET", "Paysend", "Remote", "Body")
+    assert adapty_id is not None
+    db.set_job_status(adapty_id, "applied")
+    await user.open("/")
+
+    user.find("Search company or URL").clear().type("https://a.com/jobs/1/?utm_source=board#apply")
+    await asyncio.sleep(0.4)
+
+    await user.should_see("QA Engineer")
+    await user.should_not_see("SDET")
+    badges = {
+        cast(ui.label, element).text for element in user.find(marker="job-card-badge").elements
+    }
+    assert badges == {"Applied"}
 
 
 async def test_search_is_across_statuses(user: User) -> None:
@@ -1472,7 +1491,7 @@ async def test_search_is_across_statuses(user: User) -> None:
     await user.open("/")
     await user.should_see("Adapty")
 
-    user.find("Search company").clear().type("Adapty")
+    user.find("Search company or URL").clear().type("Adapty")
     await asyncio.sleep(0.4)
 
     await user.should_see("Adapty")
@@ -1483,7 +1502,7 @@ async def test_search_is_across_statuses(user: User) -> None:
     assert badges == {"Applied"}
     await user.should_not_see("Paysend")
 
-    user.find("Search company").clear()
+    user.find("Search company or URL").clear()
     await asyncio.sleep(0.4)
     await _show_secondary_stage(user, "rejected")
     await user.should_see("Paysend")
@@ -2903,7 +2922,7 @@ async def test_sort_controls_hidden_during_search(user: User) -> None:
     await _open_filters(user)
     await user.should_see(marker="sort-select")
 
-    user.find("Search company").clear().type("Zeta")
+    user.find("Search company or URL").clear().type("Zeta")
     await user.should_see(marker="job-card-badge")
     await user.should_not_see(marker="sort-select")
 
@@ -2912,7 +2931,7 @@ async def test_toolbar_has_search_and_filters_button(user: User) -> None:
     await user.open("/")
 
     await user.should_see(marker="filters-button")
-    await user.should_see("Search company")
+    await user.should_see("Search company or URL")
 
 
 async def test_filters_button_opens_the_drawer(user: User) -> None:

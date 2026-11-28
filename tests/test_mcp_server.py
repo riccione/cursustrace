@@ -75,6 +75,20 @@ async def test_list_positions_filters_and_tags() -> None:
         assert "sort must be one of" in message
 
 
+async def test_list_positions_search_by_url() -> None:
+    first = seed("https://example.com/jobs/1")
+    seed("https://example.com/jobs/2", title="SDET")
+
+    async with Client(mcp) as client:
+        payload = await ok(
+            client,
+            "list_positions",
+            {"search": "https://example.com/jobs/1/?utm_source=board#apply"},
+        )
+        assert payload["count"] == 1
+        assert [position["id"] for position in payload["positions"]] == [first]
+
+
 async def test_get_position_and_events() -> None:
     job_id = seed("https://example.com/jobs/3", deadline="2026-11-30")
     db.set_job_status(job_id, "applied")
