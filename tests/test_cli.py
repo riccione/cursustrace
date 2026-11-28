@@ -806,6 +806,21 @@ def test_list_search(runner: CliRunner) -> None:
     assert [job["company"] for job in jobs] == ["Adapty"]
 
 
+def test_list_search_by_url(runner: CliRunner) -> None:
+    db.init_db()
+    db.add_job("https://a.com/jobs/1", "QA", "Adapty", "Remote", "Body")
+    db.add_job("https://a.com/jobs/2", "QA", "Paysend", "Remote", "Body")
+
+    result = runner.invoke(
+        cli_module.cli,
+        ["list", "--search", "https://a.com/jobs/1/?utm_source=board", "--json"],
+    )
+
+    assert result.exit_code == 0
+    jobs = json.loads(result.output)
+    assert [job["company"] for job in jobs] == ["Adapty"]
+
+
 def test_list_json_includes_comments(runner: CliRunner) -> None:
     db.init_db()
     db.add_job("https://a.com/1", "QA", "Adapty", "Remote", "Body")

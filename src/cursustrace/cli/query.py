@@ -16,7 +16,7 @@ from cursustrace.config import load_settings
 
 @cli.command(name="list")
 @click.option("--status", type=click.Choice(STATUSES), default=None)
-@click.option("--search", default=None, help="Fuzzy company search.")
+@click.option("--search", default=None, help="Fuzzy company search or exact job URL.")
 @click.option("--min-salary", type=int, default=None, help="Minimum annualized salary.")
 @click.option("--max-salary", type=int, default=None, help="Maximum annualized salary.")
 @click.option("--salary-currency", type=click.Choice(salary.CURRENCIES), default=None)
@@ -107,7 +107,7 @@ def list_jobs(
     help="Output format (default: from the file extension, else json).",
 )
 @click.option("--status", type=click.Choice(STATUSES), default=None)
-@click.option("--search", default=None, help="Fuzzy company search.")
+@click.option("--search", default=None, help="Fuzzy company search or exact job URL.")
 @click.option("--min-salary", type=int, default=None, help="Minimum annualized salary.")
 @click.option("--max-salary", type=int, default=None, help="Maximum annualized salary.")
 @click.option("--salary-currency", type=click.Choice(salary.CURRENCIES), default=None)
