@@ -182,7 +182,7 @@ async def test_board_search_filters_the_cards(user: User) -> None:
     _seed("QA Engineer", company="Paysend")
 
     await _open_board(user)
-    user.find("Search company").clear().type("Adapty")
+    user.find("Search company or URL").clear().type("Adapty")
     await asyncio.sleep(0.4)
 
     await user.should_see("Adapty")

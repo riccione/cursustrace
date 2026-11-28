@@ -498,7 +498,10 @@ def dashboard_page(request: Request) -> None:
                         "color=primary"
                     ).mark("add-job")
                     search_input = (
-                        ui.input("Search company", placeholder="e.g. Adapty")
+                        ui.input(
+                            "Search company or URL",
+                            placeholder="e.g. Adapty or https://…",
+                        )
                         .props("clearable debounce=300")
                         .classes("flex-1 min-w-0")
                     )
