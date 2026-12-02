@@ -105,6 +105,12 @@ def test_build_header_joins_present_contacts() -> None:
     assert header == f"# Jane Doe\n\n{expected_contacts}\n\n---\n\n"
 
 
+def test_build_header_formats_international_phone() -> None:
+    header = build_header_markdown(_profile(phone="+381665124556"))
+
+    assert "[+381 66 512 4556](tel:+381665124556)" in header
+
+
 def test_build_header_keeps_one_group_on_a_single_line() -> None:
     header = build_header_markdown(_profile(location="", phone="", email=""))
 

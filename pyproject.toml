@@ -18,6 +18,7 @@ dependencies = [
     "httpx>=0.28",
     "bcrypt>=4.3.0",
     "babel>=2.18",
+    "phonenumbers>=9.0.44",
 ]
 
 [project.scripts]

@@ -11,6 +11,7 @@ from typing import Final, Literal, TypedDict, cast, get_args
 from rapidfuzz import fuzz, process, utils
 
 from cursustrace import config
+from cursustrace.phones import format_phone
 from cursustrace.utils import clean_url, generate_fingerprint, role_key
 from cursustrace.validation import validate_url
 
@@ -1345,7 +1346,7 @@ def _row_to_profile(row: sqlite3.Row) -> Profile:
         "name": row["name"] or "",
         "full_name": row["full_name"] or "",
         "location": row["location"] or "",
-        "phone": row["phone"] or "",
+        "phone": format_phone(row["phone"] or ""),
         "email": row["email"] or "",
         "linkedin_url": row["linkedin_url"] or "",
         "github_url": row["github_url"] or "",
@@ -1379,6 +1380,7 @@ def _empty_profile() -> Profile:
 
 def save_profile(data: Profile) -> None:
     """Replace the profile row with the given id, keeping its name."""
+    phone = format_phone(data["phone"])
     with closing(get_connection()) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO profile "
@@ -1390,7 +1392,7 @@ def save_profile(data: Profile) -> None:
                 data["name"],
                 data["full_name"],
                 data["location"],
-                data["phone"],
+                phone,
                 data["email"],
                 data["linkedin_url"],
                 data["github_url"],

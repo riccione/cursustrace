@@ -10,6 +10,7 @@ from markdown_it import MarkdownIt
 from weasyprint import HTML
 
 from cursustrace.errors import PdfExportError
+from cursustrace.phones import format_phone
 
 if TYPE_CHECKING:
     from cursustrace.db import Profile
@@ -50,7 +51,7 @@ def build_header_markdown(profile: Profile) -> str:
     location = profile.get("location", "").strip()
     if location:
         identity_items.append(location)
-    phone = profile.get("phone", "").strip()
+    phone = format_phone(profile.get("phone", ""))
     if phone:
         tel_href = re.sub(r"[^\d+]", "", phone)
         identity_items.append(f"[{phone}](tel:{tel_href})" if tel_href else phone)

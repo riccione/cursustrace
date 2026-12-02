@@ -273,7 +273,8 @@ stored only in the SQLite database, and `Export to PDF & Save` first saves the p
 you are editing, then downloads a formatted document combining your contact
 header with the sections in that order. The header sits centered: contact details
 on one line, LinkedIn and GitHub as labelled links on the next, with the full
-URLs still clickable in the PDF. When you keep more than one CV (e.g. per role or seniority), a dropdown
+URLs still clickable in the PDF. Phone numbers with a country code are spaced for
+display, while the full number stays clickable. When you keep more than one CV (e.g. per role or seniority), a dropdown
 at the top of the tab switches between named profiles: its `Add Profile`
 button creates a new one, copying your name and contact details from the profile
 you are on,

@@ -1261,14 +1261,16 @@ def test_find_similar_exclude_id_ignores_own_description(db_path: Path) -> None:
 
 
 def _profile_payload(
-    full_name: str = "Jane Doe", summary: str = "# Jane Doe\n\nEngineer"
+    full_name: str = "Jane Doe",
+    summary: str = "# Jane Doe\n\nEngineer",
+    phone: str = "555-0100",
 ) -> db.Profile:
     return {
         "id": 1,
         "name": "Default",
         "full_name": full_name,
         "location": "Remote",
-        "phone": "555-0100",
+        "phone": phone,
         "email": "jane@example.com",
         "linkedin_url": "https://linkedin.com/in/jane",
         "github_url": "https://github.com/jane",
@@ -1305,6 +1307,26 @@ def test_save_and_get_profile_round_trip(db_path: Path) -> None:
     assert profile["education"] == "## Education\n\nBSc"
     assert profile["skills"] == "## Skills\n\n- Python"
     assert profile["date_updated"] is not None
+
+
+def test_save_profile_formats_international_phone(db_path: Path) -> None:
+    db.init_db()
+    db.save_profile(_profile_payload(phone="+381665124556"))
+
+    with db.get_connection() as conn:
+        stored = conn.execute("SELECT phone FROM profile WHERE id = 1").fetchone()["phone"]
+    assert stored == "+381 66 512 4556"
+    assert db.get_profile()["phone"] == "+381 66 512 4556"
+
+
+def test_get_profile_formats_legacy_phone(db_path: Path) -> None:
+    db.init_db()
+    db.save_profile(_profile_payload())
+    with db.get_connection() as conn:
+        conn.execute("UPDATE profile SET phone = ? WHERE id = 1", ("+381665124556",))
+        conn.commit()
+
+    assert db.get_profile()["phone"] == "+381 66 512 4556"
 
 
 def test_save_profile_upserts_single_row(db_path: Path) -> None:

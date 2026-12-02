@@ -9,6 +9,7 @@ from nicegui import events, ui
 from cursustrace import db
 from cursustrace.errors import PdfExportError
 from cursustrace.pdf_exporter import generate_cv_pdf, get_pdf_filename, load_cv_styles
+from cursustrace.phones import format_phone
 from cursustrace.web.session import current_user_id
 from cursustrace.web.state import SELECTED_PROFILE_KEY, _cv_style_path
 
@@ -257,7 +258,7 @@ def _render_profile_editor() -> None:
                 "name": profile["name"],
                 "full_name": name.value or "",
                 "location": location.value or "",
-                "phone": phone.value or "",
+                "phone": format_phone(phone.value or ""),
                 "email": email.value or "",
                 "linkedin_url": linkedin.value or "",
                 "github_url": github.value or "",
@@ -270,6 +271,7 @@ def _render_profile_editor() -> None:
             }
 
         def persist() -> None:
+            phone.value = format_phone(phone.value or "")
             db.save_profile(profile_payload())
 
         def save() -> None:
