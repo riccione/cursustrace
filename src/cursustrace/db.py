@@ -11,6 +11,7 @@ from typing import Final, Literal, TypedDict, cast, get_args
 from rapidfuzz import fuzz, process, utils
 
 from cursustrace import config
+from cursustrace.passwords import generate_password
 from cursustrace.phones import format_phone
 from cursustrace.utils import clean_url, generate_fingerprint, role_key
 from cursustrace.validation import validate_url
@@ -63,6 +64,13 @@ _JOBS_TABLE_BODY = """
 """
 
 CREATE_JOBS_TABLE = f"CREATE TABLE IF NOT EXISTS jobs ({_JOBS_TABLE_BODY})"
+
+CREATE_JOB_PASSWORDS_TABLE = """
+CREATE TABLE IF NOT EXISTS job_passwords (
+    job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+    password TEXT NOT NULL
+)
+"""
 
 # Column definitions shared by CREATE_PROFILE_TABLE and the profile table rebuild.
 _PROFILE_COLUMNS = (
@@ -538,6 +546,7 @@ def init_db() -> None:
             is not None
         )
         conn.execute(CREATE_JOBS_TABLE)
+        conn.execute(CREATE_JOB_PASSWORDS_TABLE)
         conn.execute(CREATE_PROFILE_TABLE)
         conn.execute(CREATE_SETTINGS_TABLE)
         conn.execute(CREATE_EVENTS_TABLE)
@@ -648,6 +657,7 @@ def add_job(
 ) -> int | None:
     """Insert a job listing; return the new id, or None when the URL/fingerprint exists."""
     fingerprint = generate_fingerprint(url, company, title)
+    account_password = generate_password()
     now = _now()
     try:
         with closing(get_connection()) as conn:
@@ -676,6 +686,10 @@ def add_job(
             )
             rowid = cursor.lastrowid
             conn.execute(
+                "INSERT INTO job_passwords (job_id, password) VALUES (?, ?)",
+                (rowid, account_password),
+            )
+            conn.execute(
                 "INSERT INTO events (job_id, status, created_at) VALUES (?, ?, ?)",
                 (rowid, "unapplied", now),
             )
@@ -695,6 +709,42 @@ def get_job(job_id: int, *, user_id: int | None = None) -> Job | None:
                 "SELECT * FROM jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
             ).fetchone()
     return cast(Job, dict(row)) if row is not None else None
+
+
+def get_job_password(job_id: int, *, user_id: int | None = None) -> str | None:
+    """Return a position's generated job-site password, if one is stored."""
+    with closing(get_connection()) as conn:
+        if user_id is None:
+            row = conn.execute(
+                "SELECT p.password FROM job_passwords p "
+                "JOIN jobs j ON j.id = p.job_id WHERE p.job_id = ?",
+                (job_id,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT p.password FROM job_passwords p "
+                "JOIN jobs j ON j.id = p.job_id WHERE p.job_id = ? AND j.user_id = ?",
+                (job_id, user_id),
+            ).fetchone()
+    return str(row["password"]) if row is not None else None
+
+
+def set_job_password(job_id: int, password: str, *, user_id: int | None = None) -> None:
+    """Store or replace a position's generated job-site password."""
+    with closing(get_connection()) as conn:
+        if user_id is None:
+            exists = conn.execute("SELECT 1 FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        else:
+            exists = conn.execute(
+                "SELECT 1 FROM jobs WHERE id = ? AND user_id = ?", (job_id, user_id)
+            ).fetchone()
+        if exists is None:
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO job_passwords (job_id, password) VALUES (?, ?)",
+            (job_id, password),
+        )
+        conn.commit()
 
 
 def get_events(job_id: int) -> list[Event]:

@@ -7,6 +7,7 @@ from urllib.parse import quote
 from nicegui import ui
 
 from cursustrace import db, salary
+from cursustrace.passwords import generate_password
 from cursustrace.web.attention_ui import attention_reasons
 from cursustrace.web.constants import APP_TITLE, STATUS_CHECKBOXES
 from cursustrace.web.dialogs import _confirm_delete_dialog, _delete_job_from_detail
@@ -98,6 +99,37 @@ def job_detail_page(job_id: int) -> None:
                 if comment:
                     ui.markdown(f"**{label} comment:** {comment}")
             ui.link("Open original posting", job["job_url"], new_tab=True)
+
+            ui.separator()
+            ui.label("Job-site account").classes("text-h6")
+            password = db.get_job_password(job["id"], user_id=current_user_id())
+            if password is None:
+                ui.label("No password stored for this position.").classes("text-caption")
+
+                def generate() -> None:
+                    db.set_job_password(job["id"], generate_password(), user_id=current_user_id())
+                    ui.notify("Password generated.", type="positive")
+                    refresh_detail()
+
+                ui.button("Generate password", icon="key", on_click=generate).mark(
+                    "generate-job-password"
+                )
+            else:
+
+                def copy_password() -> None:
+                    ui.clipboard.write(password)
+                    ui.notify("Password copied!", type="positive")
+
+                with ui.row().classes("w-full items-end gap-2"):
+                    ui.input(
+                        "Password",
+                        value=password,
+                        password=True,
+                        password_toggle_button=True,
+                    ).props("readonly").classes("flex-1").mark("job-password")
+                    ui.button("Copy", icon="content_copy", on_click=copy_password).props(
+                        "flat color=primary"
+                    ).mark("copy-job-password")
 
             _render_profile_summary(job)
 

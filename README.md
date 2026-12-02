@@ -229,6 +229,12 @@ name, email, phone, LinkedIn, and GitHub fields show below, each with an
 in-field copy button for pasting into application forms. The dashboard card
 displays the saved choice as a `CV:` chip.
 
+New positions also receive a generated job-site password, shown in a masked
+field with a reveal toggle and a `Copy` button; older positions can generate one
+from the detail view. Passwords are stored in plain text in the local SQLite
+database, are excluded from JSON/CSV exports, and should only be used for
+throwaway job-site accounts.
+
 ![A position's detail page with metadata, profile and history](docs/screenshots/11-job-detail.webp)
 
 Cards and the detail page show the deadline with a relative countdown (e.g.
