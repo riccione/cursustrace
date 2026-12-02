@@ -1723,9 +1723,16 @@ async def test_statistics_charts_use_dark_theme(user: User) -> None:
             current = cast(ui.echart, user.find(marker="status-chart").elements.pop())
         except AssertionError:
             return False
-        return bool(current.props["theme"] == "dark")
+        theme = current.props["theme"]
+        return isinstance(theme, dict) and theme.get("darkMode") is True
 
     await _wait_for(theme_is_dark)
+
+    for marker in ("status-chart", "funnel-chart"):
+        current = cast(ui.echart, user.find(marker=marker).elements.pop())
+        theme = current.props["theme"]
+        assert isinstance(theme, dict)
+        assert theme["darkMode"] is True
 
 
 async def test_card_has_full_details_link(user: User) -> None:
