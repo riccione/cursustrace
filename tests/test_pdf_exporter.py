@@ -32,6 +32,18 @@ def _page_footers(pdf: bytes) -> list[str]:
     return footers
 
 
+def _page_links(pdf: bytes) -> list[str]:
+    reader = PdfReader(io.BytesIO(pdf))
+    links: list[str] = []
+    for page in reader.pages:
+        for annotation in page.get("/Annots", []):
+            action = annotation.get_object().get("/A", {})
+            uri = action.get("/URI") if hasattr(action, "get") else None
+            if uri:
+                links.append(str(uri))
+    return links
+
+
 def _profile(
     full_name: str = "Jane Doe",
     location: str = "Remote",
@@ -87,11 +99,20 @@ def test_build_header_joins_present_contacts() -> None:
     header = build_header_markdown(_profile())
 
     expected_contacts = (
-        "**Remote** | 555-0100 | [jane@example.com](mailto:jane@example.com) | "
-        "[https://linkedin.com/in/jane](https://linkedin.com/in/jane) | "
-        "[https://github.com/jane](https://github.com/jane)"
+        "Remote · [555-0100](tel:5550100) · [jane@example.com](mailto:jane@example.com)\n\n"
+        "[LinkedIn](https://linkedin.com/in/jane) · [GitHub](https://github.com/jane)"
     )
     assert header == f"# Jane Doe\n\n{expected_contacts}\n\n---\n\n"
+
+
+def test_build_header_keeps_one_group_on_a_single_line() -> None:
+    header = build_header_markdown(_profile(location="", phone="", email=""))
+
+    assert header == (
+        "# Jane Doe\n\n"
+        "[LinkedIn](https://linkedin.com/in/jane) · [GitHub](https://github.com/jane)"
+        "\n\n---\n\n"
+    )
 
 
 def test_build_header_omits_empty_contacts() -> None:
@@ -148,15 +169,23 @@ def test_generate_cv_pdf_contains_sections_in_order() -> None:
     assert positions == sorted(positions)
 
 
-def test_long_contact_link_moves_to_its_own_line() -> None:
+def test_header_links_keep_full_urls_without_printing_them() -> None:
     long_url = (
         "https://www.linkedin.com/in/jane-doe-very-long-profile-slug-with-many-segments-1234567890"
     )
     pdf = generate_cv_pdf(_profile(linkedin_url=long_url))
 
+    links = _page_links(pdf)
+    assert long_url in links
+    assert "mailto:jane@example.com" in links
+    assert "tel:5550100" in links
+    assert "https://github.com/jane" in links
+
     reader = PdfReader(io.BytesIO(pdf))
-    lines = [line for page in reader.pages for line in (page.extract_text() or "").splitlines()]
-    assert any(long_url in line for line in lines)
+    text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    assert long_url not in text
+    assert "LinkedIn · GitHub" in text
+    assert "Remote · 555-0100 · jane@example.com" in text
 
 
 def test_generate_cv_pdf_returns_pdf_bytes() -> None:
