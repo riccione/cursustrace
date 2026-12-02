@@ -13,6 +13,33 @@ from cursustrace.web.constants import (
 )
 from cursustrace.web.session import current_user_id
 
+_DARK_CHART_THEME: dict[str, object] = {
+    "darkMode": True,
+    "backgroundColor": "transparent",
+    "textStyle": {"color": "#E9ECEF"},
+    "legend": {"textStyle": {"color": "#ADB5BD"}},
+    "tooltip": {
+        "backgroundColor": "#1E1E1E",
+        "borderColor": "#343A40",
+        "textStyle": {"color": "#E9ECEF"},
+    },
+    "categoryAxis": {
+        "axisLine": {"lineStyle": {"color": "#343A40"}},
+        "axisLabel": {"color": "#ADB5BD"},
+        "splitLine": {"lineStyle": {"color": "#343A40"}},
+    },
+    "valueAxis": {
+        "axisLine": {"lineStyle": {"color": "#343A40"}},
+        "axisLabel": {"color": "#ADB5BD"},
+        "splitLine": {"lineStyle": {"color": "#343A40"}},
+    },
+}
+
+
+def _chart_theme(dark: bool) -> dict[str, object] | None:
+    """Return the chart theme object, since echart treats strings as theme URLs."""
+    return _DARK_CHART_THEME if dark else None
+
 
 def _fill_months(months: list[tuple[str, int]]) -> tuple[list[str], list[int]]:
     """Expand sparse monthly counts into a zero-filled, contiguous series."""
@@ -43,7 +70,7 @@ def _render_status_pie(counts: dict[str, int], dark: bool) -> None:
                 }
             ],
         }
-        ui.echart(options, theme="dark" if dark else None).classes("w-full").mark("status-chart")
+        ui.echart(options, theme=_chart_theme(dark)).classes("w-full").mark("status-chart")
 
 
 def _render_funnel(dark: bool) -> None:
@@ -64,7 +91,7 @@ def _render_funnel(dark: bool) -> None:
                 }
             ],
         }
-        ui.echart(options, theme="dark" if dark else None).classes("w-full").mark("funnel-chart")
+        ui.echart(options, theme=_chart_theme(dark)).classes("w-full").mark("funnel-chart")
 
 
 def _render_timeline(months: list[tuple[str, int]], dark: bool) -> None:
@@ -77,7 +104,7 @@ def _render_timeline(months: list[tuple[str, int]], dark: bool) -> None:
             "yAxis": {"type": "value", "name": "Applications", "minInterval": 1},
             "series": [{"type": "bar", "name": "Applications", "data": values, "barMaxWidth": 40}],
         }
-        ui.echart(options, theme="dark" if dark else None).classes("w-full").mark("timeline-chart")
+        ui.echart(options, theme=_chart_theme(dark)).classes("w-full").mark("timeline-chart")
 
 
 def _render_statistics(dark: bool) -> None:
@@ -129,9 +156,7 @@ def _render_statistics(dark: bool) -> None:
                 "yAxis": {"type": "value", "name": "Positions"},
                 "series": [{"type": "bar", "name": "Positions", "data": values}],
             }
-            ui.echart(options, theme="dark" if dark else None).classes("w-full").mark(
-                "salary-chart"
-            )
+            ui.echart(options, theme=_chart_theme(dark)).classes("w-full").mark("salary-chart")
 
     currency.on_value_change(lambda _: render_chart())
     render_chart()
