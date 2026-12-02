@@ -1767,6 +1767,46 @@ async def test_detail_description_is_constrained(user: User) -> None:
     assert "job-description" in element.classes
 
 
+async def test_detail_shows_masked_password_and_copies(
+    user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_id = _seed_job()
+    password = db.get_job_password(job_id)
+    assert password is not None
+    await user.open(f"/job/{job_id}")
+
+    field = cast(ui.input, user.find(marker="job-password").elements.pop())
+    assert field.props["type"] == "password"
+    assert field.props.get("readonly") is True
+    assert field.value == password
+
+    copied: list[str] = []
+    monkeypatch.setattr(ui.clipboard, "write", copied.append)
+    user.find(marker="copy-job-password").click()
+
+    await user.should_see("Password copied!")
+    assert copied == [password]
+
+
+async def test_detail_generates_password_for_legacy_position(user: User) -> None:
+    job_id = _seed_job()
+    with db.get_connection() as conn:
+        conn.execute("DELETE FROM job_passwords WHERE job_id = ?", (job_id,))
+        conn.commit()
+    assert db.get_job_password(job_id) is None
+
+    await user.open(f"/job/{job_id}")
+    await user.should_see("No password stored for this position.")
+
+    user.find(marker="generate-job-password").click()
+
+    await user.should_see(marker="job-password")
+    password = db.get_job_password(job_id)
+    assert password is not None
+    field = cast(ui.input, user.find(marker="job-password").elements.pop())
+    assert field.value == password
+
+
 async def test_scroll_to_top_button_on_dashboard(user: User) -> None:
     await user.open("/")
 
