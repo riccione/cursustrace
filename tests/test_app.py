@@ -2143,7 +2143,7 @@ async def test_profile_prefills_existing_values(user: User) -> None:
     await user.open("/")
 
     name_input = cast(ui.input, user.find("Full Name").elements.pop())
-    summary_input = cast(ui.textarea, user.find("Summary").elements.pop())
+    summary_input = cast(ui.textarea, user.find(marker="profile-summary-input").elements.pop())
     assert name_input.value == "Jane Doe"
     assert summary_input.value == "# Jane"
 
@@ -2154,10 +2154,10 @@ async def test_profile_save_persists(user: User) -> None:
     await user.open("/")
     user.find("Full Name").clear().type("Jane Doe")
     user.find("Email").clear().type("jane@example.com")
-    user.find("Summary").clear().type("# Jane Doe\n\nNew CV summary")
-    user.find("Work History").clear().type("## Work History\n\n- Acme")
-    user.find("Education").clear().type("## Education\n\nBSc")
-    user.find("Skills").clear().type("## Skills\n\n- Python")
+    user.find(marker="profile-summary-input").clear().type("# Jane Doe\n\nNew CV summary")
+    user.find(marker="profile-work-history-input").clear().type("## Work History\n\n- Acme")
+    user.find(marker="profile-education-input").clear().type("## Education\n\nBSc")
+    user.find(marker="profile-skills-input").clear().type("## Skills\n\n- Python")
     await asyncio.sleep(0.1)
 
     user.find("Save Profile & CV").click()
@@ -2191,10 +2191,10 @@ async def test_profile_preview_combines_sections_in_order(user: User) -> None:
     db.init_db()
     db.create_profile("Default")
     await user.open("/")
-    user.find("Summary").clear().type("MARK_SUMMARY")
-    user.find("Work History").clear().type("MARK_WORK")
-    user.find("Education").clear().type("MARK_EDUCATION")
-    user.find("Skills").clear().type("MARK_SKILLS")
+    user.find(marker="profile-summary-input").clear().type("MARK_SUMMARY")
+    user.find(marker="profile-work-history-input").clear().type("MARK_WORK")
+    user.find(marker="profile-education-input").clear().type("MARK_EDUCATION")
+    user.find(marker="profile-skills-input").clear().type("MARK_SKILLS")
     await asyncio.sleep(0.1)
 
     contents = [
@@ -2245,6 +2245,56 @@ async def test_profile_preview_toggle_hides_and_persists(user: User) -> None:
     assert db.get_setting(state.PROFILE_PREVIEW_KEY) == "on"
 
 
+async def test_profile_sections_are_expanded_by_default(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+
+    for section in state.PROFILE_SECTION_FOLD_KEYS:
+        assert _profile_expansion(user, section).value is True
+
+
+async def test_profile_section_folds_persist(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+
+    for section in state.PROFILE_SECTION_FOLD_KEYS:
+        _profile_expansion(user, section).set_value(False)
+        await asyncio.sleep(0.05)
+        assert db.get_setting(state.PROFILE_SECTION_FOLD_KEYS[section]) == "off"
+
+    await user.open("/")
+    for section in state.PROFILE_SECTION_FOLD_KEYS:
+        assert _profile_expansion(user, section).value is False
+
+
+async def test_folded_section_keeps_content_and_preview(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+    user.find(marker="profile-summary-input").clear().type("MARK_SUMMARY")
+    await asyncio.sleep(0.1)
+
+    expansion = _profile_expansion(user, "summary")
+    expansion.set_value(False)
+    await asyncio.sleep(0.1)
+
+    assert expansion.value is False
+    previews = [
+        element.content
+        for element in user.find(ui.markdown).elements
+        if isinstance(element, ui.markdown)
+    ]
+    assert any("MARK_SUMMARY" in content for content in previews)
+
+    expansion.set_value(True)
+    await asyncio.sleep(0.1)
+
+    summary = cast(ui.textarea, user.find(marker="profile-summary-input").elements.pop())
+    assert summary.value == "MARK_SUMMARY"
+
+
 async def test_profile_export_button_renders(user: User) -> None:
     db.init_db()
     db.create_profile("Default")
@@ -2283,6 +2333,10 @@ async def test_profile_export_saves_current_fields_first(user: User) -> None:
 
 def _profile_select(user: User) -> ui.select:
     return cast(ui.select, user.find(marker="profile-select").elements.pop())
+
+
+def _profile_expansion(user: User, section: str) -> ui.expansion:
+    return cast(ui.expansion, user.find(marker=f"profile-section-{section}").elements.pop())
 
 
 async def test_profile_copy_buttons_render(user: User) -> None:
@@ -2338,7 +2392,7 @@ async def test_profile_copy_textarea_copies_value_and_notifies(
     db.init_db()
     db.create_profile("Default")
     await user.open("/")
-    user.find("Summary").clear().type("MARK_SUMMARY")
+    user.find(marker="profile-summary-input").clear().type("MARK_SUMMARY")
     await asyncio.sleep(0.1)
 
     copied: list[str] = []
