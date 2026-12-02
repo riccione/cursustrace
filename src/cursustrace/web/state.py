@@ -15,6 +15,7 @@ DARK_MODE_KEY = "dark_mode"
 SIMILAR_NOTICE_KEY = "similar_notice"
 ATTENTION_NOTICE_KEY = "attention_notice"
 SELECTED_PROFILE_KEY = "selected_profile_id"
+PROFILE_PREVIEW_KEY = "profile_live_preview"
 DARK_MODE_OPTIONS: dict[str, str] = {
     "light": "Light",
     "dark": "Dark",
@@ -37,6 +38,10 @@ def _similar_notice_enabled() -> bool:
 
 def _attention_notice_enabled() -> bool:
     return db.get_setting(ATTENTION_NOTICE_KEY, "on", user_id=current_user_id()) != "off"
+
+
+def _profile_preview_enabled() -> bool:
+    return db.get_setting(PROFILE_PREVIEW_KEY, "on", user_id=current_user_id()) != "off"
 
 
 def _attention_thresholds() -> attention.Thresholds:
