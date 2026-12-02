@@ -2172,6 +2172,21 @@ async def test_profile_save_persists(user: User) -> None:
     assert profile["skills"] == "## Skills\n\n- Python"
 
 
+async def test_profile_save_formats_phone(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+    user.find("Phone Number").clear().type("+381665124556")
+    await asyncio.sleep(0.1)
+
+    user.find("Save Profile & CV").click()
+
+    await user.should_see("Profile and CV saved successfully!")
+    phone_input = cast(ui.input, user.find("Phone Number").elements.pop())
+    assert phone_input.value == "+381 66 512 4556"
+    assert db.get_profile()["phone"] == "+381 66 512 4556"
+
+
 async def test_profile_preview_combines_sections_in_order(user: User) -> None:
     db.init_db()
     db.create_profile("Default")

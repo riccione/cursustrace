@@ -10,6 +10,7 @@ from markdown_it import MarkdownIt
 from weasyprint import HTML
 
 from cursustrace.errors import PdfExportError
+from cursustrace.phones import format_phone
 
 if TYPE_CHECKING:
     from cursustrace.db import Profile
@@ -46,25 +47,29 @@ def build_header_markdown(profile: Profile) -> str:
     """Build the contact header Markdown block from profile metadata."""
     full_name = profile.get("full_name", "").strip() or "Candidate Name"
 
-    contact_items: list[str] = []
+    identity_items: list[str] = []
     location = profile.get("location", "").strip()
     if location:
-        contact_items.append(f"**{location}**")
-    phone = profile.get("phone", "").strip()
+        identity_items.append(location)
+    phone = format_phone(profile.get("phone", ""))
     if phone:
-        contact_items.append(phone)
+        tel_href = re.sub(r"[^\d+]", "", phone)
+        identity_items.append(f"[{phone}](tel:{tel_href})" if tel_href else phone)
     email = profile.get("email", "").strip()
     if email:
-        contact_items.append(f"[{email}](mailto:{email})")
+        identity_items.append(f"[{email}](mailto:{email})")
+
+    profile_items: list[str] = []
     linkedin = profile.get("linkedin_url", "").strip()
     if linkedin:
-        contact_items.append(f"[{linkedin}]({linkedin})")
+        profile_items.append(f"[LinkedIn]({linkedin})")
     github = profile.get("github_url", "").strip()
     if github:
-        contact_items.append(f"[{github}]({github})")
+        profile_items.append(f"[GitHub]({github})")
 
-    contact_line = " | ".join(contact_items)
-    return f"# {full_name}\n\n{contact_line}\n\n---\n\n"
+    contact_lines = [" · ".join(items) for items in (identity_items, profile_items) if items]
+    contact_block = "\n\n".join(contact_lines)
+    return f"# {full_name}\n\n{contact_block}\n\n---\n\n"
 
 
 def build_html(markdown_text: str, css: str | None = None) -> str:

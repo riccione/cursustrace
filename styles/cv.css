@@ -24,24 +24,28 @@ body {
 
 h1 {
     text-align: center;
-    font-size: 16pt;
-    font-weight: 700;
-    margin: 0 0 2pt 0;
-    color: #1a1a1a;
-    letter-spacing: 1pt;
+    font-size: 18pt;
+    font-weight: 600;
+    margin: 0 0 4pt 0;
+    color: #0f172a;
+    letter-spacing: 0.4pt;
 }
 
-h1 + p {
-    text-align: left;
-    font-size: 9pt;
-    color: #444;
-    margin-bottom: 12pt;
-    line-height: 1.5;
+h1 + p,
+h1 + p + p {
+    text-align: center;
+    font-size: 9.2pt;
+    color: #475569;
+    line-height: 1.65;
+    margin: 0 0 1pt 0;
 }
 
-h1 + p a {
-    color: #2563eb;
-    text-decoration: none;
+h1 + p + p {
+    margin-bottom: 9pt;
+}
+
+h1 + p a,
+h1 + p + p a {
     white-space: nowrap;
 }
 
@@ -99,14 +103,17 @@ strong {
 }
 
 a {
-    color: #2563eb;
-    text-decoration: none;
+    color: #334155;
+    text-decoration: underline;
+    text-decoration-thickness: 0.5pt;
+    text-decoration-color: #cbd5e1;
+    text-underline-offset: 2pt;
 }
 
 hr {
     border: none;
-    border-top: 1px solid #ddd;
-    margin: 8pt 0;
+    border-top: 0.8pt solid #cbd5e1;
+    margin: 9pt 0 12pt 0;
 }
 
 em {
