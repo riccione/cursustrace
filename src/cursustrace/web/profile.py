@@ -11,7 +11,12 @@ from cursustrace.errors import PdfExportError
 from cursustrace.pdf_exporter import generate_cv_pdf, get_pdf_filename, load_cv_styles
 from cursustrace.phones import format_phone
 from cursustrace.web.session import current_user_id
-from cursustrace.web.state import SELECTED_PROFILE_KEY, _cv_style_path
+from cursustrace.web.state import (
+    PROFILE_PREVIEW_KEY,
+    SELECTED_PROFILE_KEY,
+    _cv_style_path,
+    _profile_preview_enabled,
+)
 
 _FieldT = TypeVar("_FieldT", bound=ui.input)
 
@@ -233,7 +238,13 @@ def _render_profile_editor() -> None:
             )
             return "\n\n".join(section.strip() for section in sections if section.strip())
 
-        ui.label("Markdown CV").classes("text-h6")
+        preview_enabled = _profile_preview_enabled()
+        with ui.row().classes("w-full items-center justify-between"):
+            ui.label("Markdown CV").classes("text-h6")
+            preview_toggle = ui.checkbox("Show live preview", value=preview_enabled).mark(
+                "profile-preview-toggle"
+            )
+
         with ui.row().classes("w-full gap-4"):
             with ui.column().classes("flex-1 gap-4"):
                 summary = _copyable_textarea("Summary", profile["summary"], "copy-summary")
@@ -242,9 +253,22 @@ def _render_profile_editor() -> None:
                 )
                 education = _copyable_textarea("Education", profile["education"], "copy-education")
                 skills = _copyable_textarea("Skills", profile["skills"], "copy-skills")
-            with ui.column().classes("flex-1"):
+            with ui.column().classes("flex-1").mark("profile-preview") as preview_column:
                 ui.label("Live preview").classes("font-bold")
                 preview = ui.markdown(combined_markdown() or "_Nothing to preview yet._")
+
+        preview_column.set_visibility(preview_enabled)
+
+        def toggle_preview(event: events.ValueChangeEventArguments[bool | None]) -> None:
+            enabled = bool(event.value)
+            db.set_setting(
+                PROFILE_PREVIEW_KEY,
+                "on" if enabled else "off",
+                user_id=current_user_id(),
+            )
+            preview_column.set_visibility(enabled)
+
+        preview_toggle.on_value_change(toggle_preview)
 
         def update_preview(_event: events.ValueChangeEventArguments[str | None]) -> None:
             preview.set_content(combined_markdown() or "_Nothing to preview yet._")

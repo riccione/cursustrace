@@ -268,7 +268,9 @@ pipeline no matter how old its dates look.
 
 Use the `Profile & CV Editor` tab to set your contact details and edit
 your CV in Markdown as four sections: Summary, Work History, Education, and
-Skills. A live preview combines them in export order. Your profile and CV are
+Skills. A live preview combines them in export order. A `Show live preview`
+checkbox, enabled by default, can hide it and give the editor the full width; the
+choice is remembered for your account. Your profile and CV are
 stored only in the SQLite database, and `Export to PDF & Save` first saves the profile
 you are editing, then downloads a formatted document combining your contact
 header with the sections in that order. The header sits centered: contact details

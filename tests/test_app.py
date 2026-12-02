@@ -2210,6 +2210,41 @@ async def test_profile_preview_combines_sections_in_order(user: User) -> None:
     assert positions == sorted(positions)
 
 
+async def test_profile_preview_is_enabled_by_default(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+
+    toggle = cast(ui.checkbox, user.find(marker="profile-preview-toggle").elements.pop())
+    preview = user.find(marker="profile-preview").elements.pop()
+    assert toggle.value is True
+    assert preview.visible is True
+
+
+async def test_profile_preview_toggle_hides_and_persists(user: User) -> None:
+    db.init_db()
+    db.create_profile("Default")
+    await user.open("/")
+    preview = user.find(marker="profile-preview").elements.pop()
+
+    user.find(marker="profile-preview-toggle").click()
+    await asyncio.sleep(0.1)
+
+    assert preview.visible is False
+    assert db.get_setting(state.PROFILE_PREVIEW_KEY) == "off"
+
+    await user.open("/")
+    toggle = cast(ui.checkbox, user.find(marker="profile-preview-toggle").elements.pop())
+    assert toggle.value is False
+    await user.should_not_see(marker="profile-preview")
+
+    user.find(marker="profile-preview-toggle").click()
+    await asyncio.sleep(0.1)
+
+    await user.should_see(marker="profile-preview")
+    assert db.get_setting(state.PROFILE_PREVIEW_KEY) == "on"
+
+
 async def test_profile_export_button_renders(user: User) -> None:
     db.init_db()
     db.create_profile("Default")
