@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from cursustrace import db
+from cursustrace.passwords import PASSWORD_LENGTH
 from cursustrace.utils import generate_fingerprint
 
 TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
@@ -89,6 +90,42 @@ def test_add_job_duplicate_returns_none(db_path: Path) -> None:
     db.add_job("https://example.com/1", "Engineer", "Acme", "Remote", "desc")
 
     assert db.add_job("https://example.com/1", "Engineer", "Acme", "Remote", "desc") is None
+
+
+def test_add_job_generates_account_password(db_path: Path) -> None:
+    db.init_db()
+    job_id = db.add_job("https://example.com/1", "Engineer", "Acme", "Remote", "desc")
+    assert job_id is not None
+
+    password = db.get_job_password(job_id)
+    assert password is not None
+    assert len(password) == PASSWORD_LENGTH
+
+
+def test_job_password_is_scoped_and_replaceable(db_path: Path) -> None:
+    db.init_db()
+    job_id = db.add_job("https://example.com/1", "Engineer", "Acme", "Remote", "desc", user_id=1)
+    assert job_id is not None
+    original = db.get_job_password(job_id, user_id=1)
+    assert original is not None
+    assert db.get_job_password(job_id, user_id=2) is None
+
+    db.set_job_password(job_id, "Replacement1!", user_id=2)
+    assert db.get_job_password(job_id, user_id=1) == original
+
+    db.set_job_password(job_id, "Replacement1!", user_id=1)
+    assert db.get_job_password(job_id, user_id=1) == "Replacement1!"
+
+
+def test_delete_job_removes_account_password(db_path: Path) -> None:
+    db.init_db()
+    job_id = db.add_job("https://example.com/1", "Engineer", "Acme", "Remote", "desc")
+    assert job_id is not None
+    assert db.get_job_password(job_id) is not None
+
+    db.delete_job(job_id)
+
+    assert db.get_job_password(job_id) is None
 
 
 def test_get_job_round_trip(db_path: Path) -> None:
