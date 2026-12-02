@@ -47,8 +47,9 @@ def parse(path: Path) -> tuple[dict[str, str], list[tuple[str, list[tuple[str, .
             current = line[3:]
             rows = []
         elif line.startswith("| ") and not line.startswith("|--"):
-            if tuple(c.strip() for c in line.strip("|").split("|")) != HEADER:
-                rows.append(tuple(c.strip() for c in line.strip("|").split("|")))
+            cells = tuple(c.strip() for c in line.strip("|").split("|"))
+            if cells != HEADER:
+                rows.append(cells)
     if current is not None:
         sections.append((current, rows))
     return frontmatter, sections

@@ -16,6 +16,8 @@ from cursustrace.web.state import (
     SELECTED_PROFILE_KEY,
     _cv_style_path,
     _profile_preview_enabled,
+    _profile_section_expanded,
+    _set_profile_section_expanded,
 )
 
 _FieldT = TypeVar("_FieldT", bound=ui.input)
@@ -211,15 +213,32 @@ def _render_profile_editor() -> None:
     def _copyable_textarea(label: str, value: str, marker: str) -> ui.textarea:
         """CV markdown section with an in-field copy-to-clipboard button."""
         return _attach_copy_button(
-            ui.textarea(label, value=value)
+            ui.textarea(value=value)
             .classes("w-full")
-            .props('autogrow input-style="min-height: 140px"'),
+            .props(f'aria-label="{label}" autogrow input-style="min-height: 140px"'),
             label,
             marker,
         )
 
+    def _section_expansion(section: str, label: str) -> ui.expansion:
+        """Foldable editor section that remembers whether it is expanded."""
+        expansion = (
+            ui.expansion(label, value=_profile_section_expanded(section))
+            .classes("w-full")
+            .mark(f"profile-section-{section}")
+        )
+
+        def persist(event: events.ValueChangeEventArguments[bool | None]) -> None:
+            _set_profile_section_expanded(section, bool(event.value))
+
+        expansion.on_value_change(persist)
+        return expansion
+
     def _render_profile_fields(profile: db.Profile) -> None:
-        with ui.row().classes("w-full gap-8"):
+        with (
+            _section_expansion("contact", "Contact details"),
+            ui.row().classes("w-full gap-8"),
+        ):
             with ui.column().classes("flex-1 gap-2"):
                 name = _copyable_input("Full Name", profile["full_name"], "copy-full-name")
                 email = _copyable_input("Email", profile["email"], "copy-email")
@@ -247,12 +266,22 @@ def _render_profile_editor() -> None:
 
         with ui.row().classes("w-full gap-4"):
             with ui.column().classes("flex-1 gap-4"):
-                summary = _copyable_textarea("Summary", profile["summary"], "copy-summary")
-                work_history = _copyable_textarea(
-                    "Work History", profile["work_history"], "copy-work-history"
-                )
-                education = _copyable_textarea("Education", profile["education"], "copy-education")
-                skills = _copyable_textarea("Skills", profile["skills"], "copy-skills")
+                with _section_expansion("summary", "Summary"):
+                    summary = _copyable_textarea(
+                        "Summary", profile["summary"], "copy-summary"
+                    ).mark("profile-summary-input")
+                with _section_expansion("work-history", "Work History"):
+                    work_history = _copyable_textarea(
+                        "Work History", profile["work_history"], "copy-work-history"
+                    ).mark("profile-work-history-input")
+                with _section_expansion("education", "Education"):
+                    education = _copyable_textarea(
+                        "Education", profile["education"], "copy-education"
+                    ).mark("profile-education-input")
+                with _section_expansion("skills", "Skills"):
+                    skills = _copyable_textarea("Skills", profile["skills"], "copy-skills").mark(
+                        "profile-skills-input"
+                    )
             with ui.column().classes("flex-1").mark("profile-preview") as preview_column:
                 ui.label("Live preview").classes("font-bold")
                 preview = ui.markdown(combined_markdown() or "_Nothing to preview yet._")
