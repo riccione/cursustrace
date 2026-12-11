@@ -116,7 +116,7 @@ def _extract_description(html: str, url: str, soup: BeautifulSoup) -> str | None
     extracted = trafilatura.extract(
         html,
         url=url,
-        output_format="markdown",
+        output_format="txt",
         include_links=True,
         include_comments=False,
     )
