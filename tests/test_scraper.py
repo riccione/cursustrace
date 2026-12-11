@@ -41,7 +41,7 @@ class _FakeResponse:
 
 @pytest.fixture(autouse=True)
 def _stub_extract(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(trafilatura, "extract", lambda *args, **kwargs: "# Clean body")
+    monkeypatch.setattr(trafilatura, "extract", lambda *args, **kwargs: "Clean body")
 
 
 @pytest.fixture(autouse=True)
@@ -102,8 +102,26 @@ def test_extract_job_extracts_open_graph() -> None:
     assert job["title"] == "Senior Engineer"
     assert job["company"] == "Acme Corp"
     assert job["location"] == "Berlin"
-    assert job["description"] == "# Clean body"
+    assert job["description"] == "Clean body"
     assert job["deadline"] is None
+
+
+def test_extract_description_requests_plain_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    def _extract(html: str, **kwargs: object) -> str:
+        captured.update(kwargs)
+        return "Plain body"
+
+    monkeypatch.setattr(trafilatura, "extract", _extract)
+    description = scraper._extract_description(
+        "<html><body></body></html>",
+        "https://example.com/job",
+        BeautifulSoup("<html><body></body></html>", "html.parser"),
+    )
+
+    assert description == "Plain body"
+    assert captured["output_format"] == "txt"
 
 
 def test_scrape_job_impersonates_chrome(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -657,12 +675,12 @@ def test_normalize_description(raw: str | None, expected: str | None) -> None:
 
 
 def test_extract_job_collapses_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
-    description = f"# Role\n\n\n\n{LONG_BODY}\n\n\n\n## Requirements\n\n\n- Python"
+    description = f"Role\n\n\n\n{LONG_BODY}\n\n\n\nRequirements\n\n\nPython"
     monkeypatch.setattr(trafilatura, "extract", lambda *args, **kwargs: description)
 
     job = scraper._extract_job("<html><body></body></html>", "https://example.com")
 
-    assert job["description"] == f"# Role\n\n{LONG_BODY}\n\n## Requirements\n\n- Python"
+    assert job["description"] == f"Role\n\n{LONG_BODY}\n\nRequirements\n\nPython"
 
 
 def test_http_error_raises_scrape_error(monkeypatch: pytest.MonkeyPatch) -> None:
