@@ -1782,6 +1782,7 @@ async def test_detail_shows_masked_password_and_copies(
     field = cast(ui.input, user.find(marker="job-password").elements.pop())
     assert field.props["type"] == "password"
     assert field.props.get("readonly") is True
+    assert field.props.get("autocomplete") == "new-password"
     assert field.value == password
 
     copied: list[str] = []

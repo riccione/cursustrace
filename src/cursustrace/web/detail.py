@@ -126,7 +126,9 @@ def job_detail_page(job_id: int) -> None:
                         value=password,
                         password=True,
                         password_toggle_button=True,
-                    ).props("readonly").classes("flex-1").mark("job-password")
+                    ).props('readonly autocomplete="new-password"').classes("flex-1").mark(
+                        "job-password"
+                    )
                     ui.button("Copy", icon="content_copy", on_click=copy_password).props(
                         "flat color=primary"
                     ).mark("copy-job-password")
