@@ -318,7 +318,8 @@ CursusTrace is fully scriptable via a powerful CLI. You can add, list, delete, e
 
 Scans extract a listing through a fallback chain; each step runs only while
 the description so far is too thin (under 600 characters, or just the page
-title repeated):
+title repeated). Descriptions are stored and displayed as plain text, so
+headings and emphasis are flattened while line breaks are kept:
 
 1. Static HTML: trafilatura and page text plus the page's metadata,
    including job descriptions embedded in inline scripts (Zoho Recruit and

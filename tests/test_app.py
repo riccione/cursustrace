@@ -1744,10 +1744,14 @@ async def test_card_has_full_details_link(user: User) -> None:
 
 
 async def test_details_view_shows_full_description(user: User) -> None:
-    job_id = _seed_job(description="## Responsibilities\n- Build things")
+    description = "Responsibilities\nBuild things"
+    job_id = _seed_job(description=description)
     await user.open(f"/job/{job_id}")
 
     await user.should_see("Responsibilities")
+    description_element = user.find(marker="job-description").elements.pop()
+    assert isinstance(description_element, ui.label)
+    assert description_element.text == description
     await user.should_see("**Company:** Acme")
     # Location, salary and the added date now live in the facts row.
     facts = user.find(marker="job-facts").elements.pop()
@@ -2750,6 +2754,11 @@ def test_global_css_wraps_markdown_pre() -> None:
     css = constants.load_webapp_css()
     assert ".nicegui-markdown pre" in css
     assert "white-space: pre-wrap" in css
+
+
+def test_global_css_preserves_job_description_line_breaks() -> None:
+    css = constants.load_webapp_css()
+    assert ".job-description { white-space: pre-wrap; overflow-wrap: anywhere; }" in css
 
 
 def test_load_webapp_css_missing_file_raises(tmp_path: Path) -> None:

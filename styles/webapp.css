@@ -10,6 +10,7 @@ body { font-size: 22px; }
 .nicegui-markdown img,
 .nicegui-markdown table { max-width: 100%; }
 .nicegui-markdown table { display: block; overflow-x: auto; }
+.job-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .header-tabs { flex: 0 0 auto; min-width: 0; }
 .ct-stage-tabs .q-tabs__content { overflow-x: auto; scrollbar-width: thin; }
 /* NiceGUI gives the tab content a "column" class, which stacks the icon above

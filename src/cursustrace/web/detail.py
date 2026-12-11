@@ -145,7 +145,7 @@ def job_detail_page(job_id: int) -> None:
                         )
 
             ui.separator()
-            ui.markdown(job["description"] or "_No description captured._").classes(
+            ui.label(job["description"] or "No description captured.").classes(
                 "job-description w-full min-w-0"
             ).mark("job-description")
 
