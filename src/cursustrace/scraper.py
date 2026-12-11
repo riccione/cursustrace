@@ -183,6 +183,21 @@ def _html_to_text(fragment: str) -> str:
     return " ".join(text.split())
 
 
+def _normalize_description(text: str | None) -> str | None:
+    """Collapse repeated blank lines while keeping single paragraph breaks."""
+    if text is None:
+        return None
+    lines: list[str] = []
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if line:
+            lines.append(line)
+        elif lines and lines[-1]:
+            lines.append("")
+    normalized = "\n".join(lines).strip("\n")
+    return normalized or None
+
+
 def _json_payload_description(data: object) -> str | None:
     """Find the longest string stored under a job-description key in parsed JSON."""
     best: str | None = None
@@ -375,7 +390,7 @@ def _extract_job(html: str, url: str) -> ScrapedJob:
         title=title,
         company=_meta_content(soup, "og:site_name") or _infer_company(url),
         location=_extract_location(soup, description) or DEFAULT_LOCATION,
-        description=description,
+        description=_normalize_description(description),
         deadline=_extract_deadline(soup),
     )
 
@@ -585,7 +600,11 @@ def _fetch_board_job(source: _BoardSource) -> ScrapedJob | None:
     payload = _get_json(url)
     if payload is None:
         return None
-    return mapper(payload, source)
+    job = mapper(payload, source)
+    if job is None:
+        return None
+    job["description"] = _normalize_description(job["description"])
+    return job
 
 
 def _merge_board(static: ScrapedJob, board: ScrapedJob) -> ScrapedJob:

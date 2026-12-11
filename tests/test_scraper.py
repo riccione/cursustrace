@@ -289,6 +289,19 @@ def test_scrape_job_board_fallback_uses_canonical_hint(monkeypatch: pytest.Monke
     assert job["title"] == "Platform Engineer"
 
 
+def test_fetch_board_job_collapses_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_get_json(monkeypatch, {})
+    monkeypatch.setattr(
+        scraper,
+        "_map_greenhouse",
+        lambda payload, source: _job_with("Intro\n\n\n\nBody"),
+    )
+    job = scraper._fetch_board_job(scraper._BoardSource("greenhouse", "acme", "123"))
+
+    assert job is not None
+    assert job["description"] == "Intro\n\nBody"
+
+
 def test_scrape_job_skips_board_api_without_match(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_get(monkeypatch, SHELL_HTML)
 
@@ -626,6 +639,30 @@ def test_description_none_when_page_empty(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(trafilatura, "extract", lambda *args, **kwargs: "")
     job = scraper._extract_job("<html><body></body></html>", "https://example.com")
     assert job["description"] is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Intro\n\n\n\nRequirements", "Intro\n\nRequirements"),
+        ("Intro\n\nRequirements", "Intro\n\nRequirements"),
+        ("Intro\r\n\r\n\r\nRequirements", "Intro\n\nRequirements"),
+        ("\n\nIntro\n\n", "Intro"),
+        ("   ", None),
+        (None, None),
+    ],
+)
+def test_normalize_description(raw: str | None, expected: str | None) -> None:
+    assert scraper._normalize_description(raw) == expected
+
+
+def test_extract_job_collapses_blank_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    description = f"# Role\n\n\n\n{LONG_BODY}\n\n\n\n## Requirements\n\n\n- Python"
+    monkeypatch.setattr(trafilatura, "extract", lambda *args, **kwargs: description)
+
+    job = scraper._extract_job("<html><body></body></html>", "https://example.com")
+
+    assert job["description"] == f"# Role\n\n{LONG_BODY}\n\n## Requirements\n\n- Python"
 
 
 def test_http_error_raises_scrape_error(monkeypatch: pytest.MonkeyPatch) -> None:
